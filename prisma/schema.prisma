@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id               String   @id @default(cuid())
+  name             String
+  slackWorkspaceId String?
+  plan             String   @default("free")
+  createdAt        DateTime @default(now())
+  teams            Team[]
+  users            User[]
+}
+
+model User {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id])
+  email     String       @unique
+  password  String
+  name      String
+  role      String       @default("manager")
+  createdAt DateTime     @default(now())
+}
+
+model Team {
+  id             String          @id @default(cuid())
+  orgId          String
+  org            Organization    @relation(fields: [orgId], references: [id])
+  name           String
+  managerId      String
+  slackChannelId String?
+  createdAt      DateTime        @default(now())
+  members        Member[]
+  pulseConfig    PulseConfig?
+  responses      PulseResponse[]
+  insights       WeeklyInsight[]
+}
+
+model Member {
+  id          String   @id @default(cuid())
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  slackUserId String?
+  role        String   @default("member")
+  createdAt   DateTime @default(now())
+}
+
+model PulseConfig {
+  id           String  @id @default(cuid())
+  teamId       String  @unique
+  team         Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  question1    String  @default("How are you feeling about work this week?")
+  question2    String  @default("What could be improved?")
+  scheduleDay  String  @default("monday")
+  scheduleTime String  @default("09:00")
+  channel      String  @default("email")
+  isActive     Boolean @default(true)
+}
+
+model PulseResponse {
+  id             String   @id @default(cuid())
+  teamId         String
+  team           Team     @relation(fields: [teamId], references: [id])
+  pulseWeek      String
+  rating         Int
+  answer1        String
+  answer2        String?
+  sentiment      String   @default("neutral")
+  sentimentScore Float    @default(0)
+  themes         String   @default("[]")
+  submittedAt    DateTime @default(now())
+}
+
+model WeeklyInsight {
+  id               String   @id @default(cuid())
+  teamId           String
+  team             Team     @relation(fields: [teamId], references: [id])
+  week             String
+  responseRate     Float
+  avgSentiment     Float
+  avgRating        Float
+  sentimentTrend   String   @default("stable")
+  summary          String
+  keyThemes        String   @default("[]")
+  suggestedActions String   @default("[]")
+  alertLevel       String   @default("green")
+  createdAt        DateTime @default(now())
+}
+
+model PerformanceReview {
+  id             String   @id @default(cuid())
+  orgId          String
+  reviewerId     String
+  reviewerName   String
+  revieweeId     String
+  revieweeName   String
+  teamId         String
+  period         String
+  status         String   @default("draft")
+  ratings        String   @default("{}")
+  overallRating  Float    @default(0)
+  strengths      String   @default("")
+  improvements   String   @default("")
+  goals          String   @default("[]")
+  managerNotes   String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String
+  type      String
+  title     String
+  message   String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
